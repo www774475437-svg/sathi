@@ -62,3 +62,17 @@ jobs:
           body: تطبيق سطحي — تطوير أبو عبد الرحمن الأثري
           files: sathi.apk
           make_latest: true
+
+  ios-check:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: تجهيز المشروع
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+      - name: التأكد من أن نسخة الآيفون تُبنى
+        run: |
+          cd ios
+          xcodebuild -project Sathi.xcodeproj -target Sathi -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -40
+          exit ${PIPESTATUS[0]}
