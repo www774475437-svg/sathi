@@ -1,0 +1,43 @@
+name: Sathi
+options:
+  bundleIdPrefix: com.abualathari
+  deploymentTarget:
+    iOS: "15.0"
+targets:
+  Sathi:
+    type: application
+    platform: iOS
+    sources:
+      - Sathi
+    info:
+      path: Sathi/Info.plist
+      properties:
+        CFBundleDisplayName: سطحي
+        CFBundleDevelopmentRegion: ar
+        CFBundleLocalizations: [ar]
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        ITSAppUsesNonExemptEncryption: false
+        LSRequiresIPhoneOS: true
+        UIBackgroundModes: [audio]
+        UILaunchScreen:
+          UIColorName: LaunchBg
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIStatusBarStyle: UIStatusBarStyleLightContent
+        UIViewControllerBasedStatusBarAppearance: true
+        NSMicrophoneUsageDescription: لإرسال الرسائل الصوتية والمكالمات في المواقع التي تفتحها.
+        NSCameraUsageDescription: لالتقاط الصور والفيديو وإرسالها في المواقع التي تفتحها.
+        NSPhotoLibraryAddUsageDescription: لحفظ الصور والفيديو في الصور.
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.abualathari.sathi
+        PRODUCT_NAME: Sathi
+        MARKETING_VERSION: "1.0.0"
+        CURRENT_PROJECT_VERSION: "1"
+        TARGETED_DEVICE_FAMILY: "1"
+        SWIFT_VERSION: "5.0"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        GENERATE_INFOPLIST_FILE: NO
