@@ -1,0 +1,40 @@
+plugins {
+    id 'com.android.application'
+}
+
+def buildNum = (System.getenv("VERSION_CODE") ?: "1").toInteger()
+
+android {
+    namespace 'com.abualathari.sathi'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.abualathari.sathi'
+        minSdk 24
+        targetSdk 34
+        versionCode buildNum
+        versionName "1.0." + buildNum
+    }
+
+    signingConfigs {
+        release {
+            storeFile file('release.keystore')
+            storeType 'PKCS12'
+            storePassword 'sathi2026key'
+            keyAlias 'sathi'
+            keyPassword 'sathi2026key'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}

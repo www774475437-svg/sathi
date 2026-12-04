@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>سطحي</title>
+<meta name="theme-color" content="#0d0f14">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="سطحي">
+<style>
+  :root{--bg:#0d0f14;--card:#1b1e27;--line:#2a2e3a;--text:#f1f3f7;--mut:#9aa3b5;--tint:#4da3ff;--danger:#ff5d55}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
+  body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 40px)}
+  .wrap{max-width:760px;margin:0 auto}
+  header{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+  h1{font-size:30px;font-weight:800;margin:0}
+  .hbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:9px 14px;font:inherit;font-size:14px;cursor:pointer}
+  .hbtn.on{background:var(--tint);border-color:var(--tint);color:#06121f;font-weight:700}
+  p.sub{color:var(--mut);font-size:14px;margin:0 0 18px;line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 8px}
+  @media(min-width:620px){.grid{grid-template-columns:repeat(6,1fr)}}
+  .tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--text);background:none;border:0;padding:0;font:inherit;cursor:pointer;min-width:0}
+  .ico{width:62px;height:62px;border-radius:16px;background:var(--card);display:grid;place-items:center;overflow:hidden;font-size:26px;font-weight:800;transition:transform .12s}
+  .tile:active .ico{transform:scale(.93)}
+  .ico img{width:100%;height:100%;object-fit:contain;background:#fff;padding:9px}
+  .ico.add{color:var(--tint);border:1.5px dashed var(--line);font-weight:400;font-size:32px}
+  .nm{font-size:12px;font-weight:500;text-align:center;line-height:1.35;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+  .del{position:absolute;top:-6px;inset-inline-start:calc(50% - 40px);width:24px;height:24px;border-radius:50%;background:var(--danger);color:#fff;border:0;font-size:16px;line-height:1;cursor:pointer;display:none}
+  .editing .del{display:block}
+  .editing .tile .ico{animation:wig .25s infinite alternate}
+  @keyframes wig{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+  @media(prefers-reduced-motion:reduce){.editing .tile .ico{animation:none}}
+  dialog{background:var(--card);color:var(--text);border:1px solid var(--line);border-radius:18px;padding:20px;width:min(92vw,380px)}
+  dialog::backdrop{background:rgba(0,0,0,.6)}
+  dialog h2{margin:0 0 14px;font-size:18px}
+  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
+  input{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--text);border-radius:11px;padding:11px 12px;font:inherit;font-size:16px}
+  input:focus{outline:2px solid var(--tint);outline-offset:1px}
+  .row{display:flex;gap:10px;margin-top:18px}
+  .row button{flex:1;border-radius:11px;padding:11px;font:inherit;font-size:15px;border:1px solid var(--line);background:var(--bg);color:var(--text);cursor:pointer}
+  .row .ok{background:var(--tint);border-color:var(--tint);color:#06121f;font-weight:700}
+  footer{margin-top:44px;text-align:center;color:var(--mut);font-size:13px;line-height:2}
+  footer a{color:var(--tint);text-decoration:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>سطحي</h1>
+    <button class="hbtn" id="editBtn">تعديل</button>
+  </header>
+  <p class="sub">مواقعك كلها في صفحة واحدة. اضغط أي موقع ليفتح، وأضف ما تريد بزر «إضافة موقع».</p>
+  <div class="grid" id="grid"></div>
+  <footer>
+    تطوير: أبو عبد الرحمن الأثري<br>
+    <a href="https://t.me/alhsaar4" target="_blank" rel="noopener">تواصل مع المطوّر</a>
+  </footer>
+</div>
+
+<dialog id="dlg">
+  <form method="dialog" id="form">
+    <h2>إضافة موقع</h2>
+    <label for="fName">الاسم</label>
+    <input id="fName" placeholder="مثل: دروس الشيخ" autocomplete="off">
+    <label for="fUrl">العنوان</label>
+    <input id="fUrl" dir="ltr" placeholder="example.com" inputmode="url" autocapitalize="off" autocomplete="off" required>
+    <div class="row">
+      <button type="button" id="cancel">إلغاء</button>
+      <button type="submit" class="ok">حفظ</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const KEY = 'sathi.sites.v2';
+const DEFAULTS = [
+  {name:'يوتيوب', url:'https://m.youtube.com/'},
+  {name:'واتساب', url:'https://web.whatsapp.com/', desktop:true},
+  {name:'تيليجرام', url:'https://web.telegram.org/a/'},
+  {name:'فيسبوك', url:'https://m.facebook.com/'},
+  {name:'إنستغرام', url:'https://www.instagram.com/'},
+  {name:'إكس', url:'https://x.com/'},
+  {name:'جيميل', url:'https://mail.google.com/'},
+  {name:'ترجمة جوجل', url:'https://translate.google.com/?sl=auto&tl=ar'},
+];
+let memory = null;
+function load(){
+  try{ const s = JSON.parse(localStorage.getItem(KEY)); if(Array.isArray(s)) return s; }catch(e){}
+  return memory || DEFAULTS.slice();
+}
+function save(list){ memory = list; try{ localStorage.setItem(KEY, JSON.stringify(list)); }catch(e){} }
+
+const grid = document.getElementById('grid');
+let editing = false;
+
+function host(u){ try{ return new URL(u).hostname; }catch(e){ return ''; } }
+
+function render(){
+  const sites = load();
+  grid.textContent = '';
+  grid.classList.toggle('editing', editing);
+  sites.forEach((s, i) => {
+    const a = document.createElement('a');
+    a.className = 'tile'; a.href = s.url; a.target = '_blank'; a.rel = 'noopener';
+    const ico = document.createElement('div'); ico.className = 'ico';
+    ico.textContent = (s.name || '?').trim().charAt(0);
+    const h = host(s.url);
+    if(h){
+      const img = new Image();
+      img.alt = '';
+      img.onload = () => { if(img.naturalWidth >= 32){ ico.textContent = ''; ico.appendChild(img); } };
+      img.src = 'https://www.google.com/s2/favicons?sz=128&domain=' + encodeURIComponent(h);
+    }
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = s.name;
+    const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×';
+    del.setAttribute('aria-label', 'حذف ' + s.name);
+    del.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const l = load(); l.splice(i, 1); save(l); if(window.SathiApp) SathiApp.close(s.url); render(); });
+    a.addEventListener('click', e => {
+      if(editing){ e.preventDefault(); return; }
+      if(window.SathiApp){ e.preventDefault(); SathiApp.open(s.name, s.url, !!s.desktop); }
+    });
+    a.append(ico, nm, del);
+    grid.appendChild(a);
+  });
+  const add = document.createElement('button');
+  add.className = 'tile'; add.type = 'button';
+  add.innerHTML = '<div class="ico add">+</div><div class="nm">إضافة موقع</div>';
+  add.addEventListener('click', () => { document.getElementById('form').reset(); dlg.showModal(); });
+  grid.appendChild(add);
+}
+
+const dlg = document.getElementById('dlg');
+document.getElementById('cancel').addEventListener('click', () => dlg.close());
+document.getElementById('form').addEventListener('submit', e => {
+  e.preventDefault();
+  let u = document.getElementById('fUrl').value.trim();
+  if(!u) return;
+  if(!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+  let h = host(u);
+  if(!h){ document.getElementById('fUrl').focus(); return; }
+  const name = document.getElementById('fName').value.trim() || h.replace(/^www\./, '');
+  const l = load(); l.push({name, url: u}); save(l);
+  dlg.close(); render();
+});
+const editBtn = document.getElementById('editBtn');
+editBtn.addEventListener('click', () => {
+  editing = !editing;
+  editBtn.textContent = editing ? 'تم' : 'تعديل';
+  editBtn.classList.toggle('on', editing);
+  render();
+});
+render();
+</script>
+</body>
+</html>
