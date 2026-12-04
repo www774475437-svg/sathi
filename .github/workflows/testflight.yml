@@ -1,0 +1,70 @@
+name: رفع الآيفون إلى TestFlight
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: testflight
+  cancel-in-progress: true
+
+jobs:
+  testflight:
+    runs-on: macos-latest
+    env:
+      TEAM: 373H2CNKHF
+      KEY_ID: ${{ vars.ASC_KEY_ID }}
+      ISSUER: ${{ vars.ASC_ISSUER_ID }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: تجهيز مفتاح App Store Connect
+        env:
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          if [ -z "$P8" ] || [ -z "$KEY_ID" ] || [ -z "$ISSUER" ]; then echo "::error::المفتاح أو معرّفاته غير مضافة إلى المستودع"; exit 1; fi
+          mkdir -p ~/.appstoreconnect/private_keys
+          printf '%s\n' "$P8" > ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8
+          grep -q "BEGIN PRIVATE KEY" ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 || { echo "::error::محتوى المفتاح غير صحيح"; exit 1; }
+      - name: تجهيز المشروع
+        run: |
+          brew install xcodegen
+          cd ios && xcodegen
+      - name: البناء
+        run: |
+          cd ios
+          BUILD=$(date -u +%Y%m%d%H%M)
+          set -o pipefail
+          xcodebuild -project Sathi.xcodeproj -scheme Sathi -configuration Release \
+            -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Sathi.xcarchive" \
+            DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=$BUILD \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER \
+            archive > "$RUNNER_TEMP/archive.log" 2>&1 || {
+              grep -E "error:|error :" "$RUNNER_TEMP/archive.log" | sort -u | head -8 | while read -r l; do echo "::error::archive: ${l:0:400}"; done
+              tail -30 "$RUNNER_TEMP/archive.log"; exit 1; }
+          echo "تم البناء $BUILD"
+      - name: الرفع إلى TestFlight
+        run: |
+          cat > "$RUNNER_TEMP/export.plist" <<PL
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+          <key>method</key><string>app-store-connect</string>
+          <key>destination</key><string>upload</string>
+          <key>teamID</key><string>$TEAM</string>
+          <key>signingStyle</key><string>automatic</string>
+          </dict></plist>
+          PL
+          set -o pipefail
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/Sathi.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/export.plist" -exportPath "$RUNNER_TEMP/out" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
+            -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER \
+            > "$RUNNER_TEMP/export.log" 2>&1 || {
+              grep -iE "error|No suitable|not found|invalid" "$RUNNER_TEMP/export.log" | sort -u | head -8 | while read -r l; do echo "::error::upload: ${l:0:400}"; done
+              tail -40 "$RUNNER_TEMP/export.log"; exit 1; }
+          echo "تم الرفع"
+      - name: حذف المفتاح
+        if: always()
+        run: rm -rf ~/.appstoreconnect
