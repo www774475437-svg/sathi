@@ -7,6 +7,7 @@ targets:
   Sathi:
     type: application
     platform: iOS
+    scheme: {}
     sources:
       - Sathi
       - path: ../web

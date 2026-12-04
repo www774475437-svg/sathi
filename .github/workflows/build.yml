@@ -74,5 +74,5 @@ jobs:
       - name: التأكد من أن نسخة الآيفون تُبنى
         run: |
           cd ios
-          xcodebuild -project Sathi.xcodeproj -target Sathi -sdk iphonesimulator -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -40
+          xcodebuild -project Sathi.xcodeproj -scheme Sathi -destination 'generic/platform=iOS Simulator' -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -40
           exit ${PIPESTATUS[0]}
