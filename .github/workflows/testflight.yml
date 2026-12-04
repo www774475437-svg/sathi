@@ -35,10 +35,8 @@ jobs:
           set -o pipefail
           xcodebuild -project Sathi.xcodeproj -scheme Sathi -configuration Release \
             -destination 'generic/platform=iOS' -archivePath "$RUNNER_TEMP/Sathi.xcarchive" \
-            DEVELOPMENT_TEAM=$TEAM CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION=$BUILD \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath ~/.appstoreconnect/private_keys/AuthKey_$KEY_ID.p8 \
-            -authenticationKeyID $KEY_ID -authenticationKeyIssuerID $ISSUER \
+            DEVELOPMENT_TEAM=$TEAM CURRENT_PROJECT_VERSION=$BUILD \
+            CODE_SIGN_IDENTITY="" CODE_SIGNING_REQUIRED=NO CODE_SIGNING_ALLOWED=NO \
             archive > "$RUNNER_TEMP/archive.log" 2>&1 || {
               grep -E "error:|error :" "$RUNNER_TEMP/archive.log" | sort -u | head -8 | while read -r l; do echo "::error::archive: ${l:0:400}"; done
               tail -30 "$RUNNER_TEMP/archive.log"; exit 1; }
