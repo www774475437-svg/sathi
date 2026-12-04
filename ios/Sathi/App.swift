@@ -97,9 +97,13 @@ final class RootVC: UIViewController {
 
     /// يفتح عنواناً محفوظاً: في موقعه إن كان مضافاً، وإلا في صفحة مؤقتة.
     func open(url: URL, title: String) {
-        let host = url.host?.replacingOccurrences(of: "www.", with: "")
-        if let host = host, let s = Store.sites.first(where: { URL(string: $0.url)?.host?.replacingOccurrences(of: "www.", with: "").hasSuffix(host) == true
-            || host.hasSuffix(URL(string: $0.url)?.host?.replacingOccurrences(of: "www.", with: "").replacingOccurrences(of: "m.", with: "") ?? "\u{0}") }) {
+        func core(_ h: String?) -> String {
+            var h = (h ?? "").lowercased()
+            for p in ["www.", "m.", "mobile.", "web."] where h.hasPrefix(p) { h.removeFirst(p.count) }
+            return h
+        }
+        let host = core(url.host)
+        if !host.isEmpty, let s = Store.sites.first(where: { core(URL(string: $0.url)?.host) == host }) {
             open(s, url: url)
         } else {
             close(id: "tmp")
