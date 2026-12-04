@@ -9,8 +9,17 @@ step() { echo; echo "==> $1"; }
 fail() { echo; echo "❌ $1"; echo "(السجل الكامل: $LOG)"; echo "صوّر هذه الشاشة وأرسلها."; exit 1; }
 
 step "1/6 التأكد من Xcode"
-command -v xcodebuild >/dev/null || fail "Xcode غير مثبت على هذا الماك."
+if ! xcodebuild -version >/dev/null 2>&1; then
+  # Xcode موجود لكنه غير مختار: نختاره لهذا التشغيل فقط
+  XAPP=""
+  for c in /Applications/Xcode.app /Applications/Xcode-beta.app "$HOME/Applications/Xcode.app"; do [ -d "$c" ] && XAPP="$c" && break; done
+  [ -z "$XAPP" ] && XAPP="$(ls -d /Applications/Xcode*.app "$HOME"/Applications/Xcode*.app "$HOME"/Downloads/Xcode*.app 2>/dev/null | head -1)"
+  [ -z "$XAPP" ] && XAPP="$(mdfind "kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'" 2>/dev/null | head -1)"
+  [ -n "$XAPP" ] && export DEVELOPER_DIR="$XAPP/Contents/Developer"
+fi
+xcodebuild -version >/dev/null 2>&1 || fail "برنامج Xcode غير مثبت على هذا الماك (الموجود أدوات السطر فقط)."
 xcodebuild -version | tee -a "$LOG"
+echo "DEVELOPER_DIR=${DEVELOPER_DIR:-default}" >>"$LOG"
 
 step "2/6 تجهيز xcodegen"
 XG="$(command -v xcodegen || true)"
