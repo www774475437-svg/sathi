@@ -60,6 +60,23 @@ private let inlineVideoJS = """
 }catch(e){}})();
 """
 
+/// يجعل المواقع ترى الموقع الجغرافي واللغة على أنهما اليمن (صنعاء). لا يغيّر عنوان الإنترنت (IP).
+private let yemenJS = """
+(function(){try{
+  var pos={coords:{latitude:15.3694,longitude:44.1910,accuracy:50,altitude:null,altitudeAccuracy:null,heading:null,speed:null},timestamp:Date.now()};
+  var g=navigator.geolocation;
+  if(g){
+    g.getCurrentPosition=function(ok){ pos.timestamp=Date.now(); if(ok) setTimeout(function(){ok(pos)},50) };
+    g.watchPosition=function(ok){ pos.timestamp=Date.now(); if(ok) setTimeout(function(){ok(pos)},50); return 1 };
+    g.clearWatch=function(){};
+  }
+  try{Object.defineProperty(navigator,'language',{get:function(){return 'ar-YE'},configurable:true})}catch(e){}
+  try{Object.defineProperty(navigator,'languages',{get:function(){return ['ar-YE','ar']},configurable:true})}catch(e){}
+  var tz=Intl.DateTimeFormat.prototype.resolvedOptions;
+  Intl.DateTimeFormat.prototype.resolvedOptions=function(){ var o=tz.apply(this,arguments); try{o.timeZone='Asia/Aden'}catch(e){} return o };
+}catch(e){}})();
+"""
+
 final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private(set) var site: Site
     private let startURL: URL?
@@ -95,6 +112,7 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         cfg.applicationNameForUserAgent = mobileAppName
         cfg.userContentController.addUserScript(WKUserScript(source: keepAliveJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         cfg.userContentController.addUserScript(WKUserScript(source: inlineVideoJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        cfg.userContentController.addUserScript(WKUserScript(source: yemenJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
         if #available(iOS 15.4, *) { cfg.preferences.isElementFullscreenEnabled = true }
 
         web = WKWebView(frame: .zero, configuration: cfg)
@@ -210,7 +228,23 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
             web.observe(\.canGoForward, options: [.initial, .new]) { [weak self] w, _ in self?.forwardItem.isEnabled = w.canGoForward },
         ]
 
-        if let url = startURL ?? URL(string: site.url) { web.load(URLRequest(url: url)) }
+        if let url = startURL ?? URL(string: site.url) { web.load(Self.request(url)) }
+    }
+
+    /// طلب الصفحة بلغة عربية يمنية، ومع يوتيوب نطلب محتوى اليمن.
+    static func request(_ url: URL) -> URLRequest {
+        var u = url
+        if let h = url.host?.lowercased(), h.hasSuffix("youtube.com"), url.path == "/" || url.path.isEmpty,
+           var c = URLComponents(url: url, resolvingAgainstBaseURL: false) {
+            var q = (c.queryItems ?? []).filter { !["gl", "persist_gl", "hl", "persist_hl"].contains($0.name) }
+            q += [URLQueryItem(name: "gl", value: "YE"), URLQueryItem(name: "persist_gl", value: "1"),
+                  URLQueryItem(name: "hl", value: "ar"), URLQueryItem(name: "persist_hl", value: "1")]
+            c.queryItems = q
+            u = c.url ?? url
+        }
+        var r = URLRequest(url: u)
+        r.setValue("ar-YE,ar;q=0.9", forHTTPHeaderField: "Accept-Language")
+        return r
     }
 
     // MARK: من الحاوية
@@ -218,7 +252,7 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
 
     func load(_ url: URL) {
         loadViewIfNeeded()
-        web.load(URLRequest(url: url))
+        web.load(Self.request(url))
     }
 
     func shutdown() {
