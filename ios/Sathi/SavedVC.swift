@@ -9,10 +9,21 @@ final class SavedVC: UITableViewController, QLPreviewControllerDataSource {
     private var files: [URL] = []
     private var previewURL: URL?
     private var showingFiles: Bool { tabs.selectedSegmentIndex == 1 }
+    private let startOnFiles: Bool
+
+    init(showFiles: Bool = false) {
+        startOnFiles = showFiles
+        super.init(style: .insetGrouped)
+    }
+
+    required init?(coder: NSCoder) { fatalError() }
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        tabs.selectedSegmentIndex = 0
+        tabs.selectedSegmentIndex = startOnFiles ? 1 : 0
+        tabs.selectedSegmentTintColor = appTint
+        view.backgroundColor = appBg
+        tableView.backgroundColor = appBg
         tabs.addTarget(self, action: #selector(reload), for: .valueChanged)
         navigationItem.titleView = tabs
         navigationItem.rightBarButtonItem = UIBarButtonItem(title: "إغلاق", style: .done, target: self, action: #selector(close))
@@ -29,10 +40,11 @@ final class SavedVC: UITableViewController, QLPreviewControllerDataSource {
         let empty = showingFiles ? files.isEmpty : marks.isEmpty
         if empty {
             let l = UILabel()
-            l.text = showingFiles ? "لا توجد تنزيلات بعد.\nمن داخل أي موقع: زر النقاط ← تنزيل هذا الملف." : "لا توجد محفوظات بعد.\nمن داخل أي موقع: زر النقاط ← حفظ الصفحة."
+            l.text = showingFiles ? "لا توجد تنزيلات بعد.\nالصق رابطاً في خانة «تنزيل من رابط»، أو اضغط الزر الأحمر أعلى أي موقع." : "لا توجد محفوظات بعد.\nمن داخل أي موقع اضغط علامة الحفظ في الشريط السفلي."
             l.numberOfLines = 0
             l.textAlignment = .center
-            l.textColor = .secondaryLabel
+            l.textColor = appMuted
+            l.font = appFont(16)
             tableView.backgroundView = l
         } else {
             tableView.backgroundView = nil
@@ -55,7 +67,16 @@ final class SavedVC: UITableViewController, QLPreviewControllerDataSource {
             c.image = UIImage(systemName: "bookmark.fill")
         }
         c.textProperties.numberOfLines = 2
+        c.textProperties.font = appFont(16, bold: true)
+        c.textProperties.color = appInk
+        c.secondaryTextProperties.font = appFont(13)
+        c.secondaryTextProperties.color = appMuted
+        c.imageProperties.tintColor = appTint
+        if showingFiles, let size = try? files[indexPath.row].resourceValues(forKeys: [.fileSizeKey]).fileSize {
+            c.secondaryText = ByteCountFormatter.string(fromByteCount: Int64(size), countStyle: .file)
+        }
         cell.contentConfiguration = c
+        cell.backgroundColor = appCard
         return cell
     }
 
@@ -110,7 +131,26 @@ final class SavedVC: UITableViewController, QLPreviewControllerDataSource {
             done(true)
         }
         share.backgroundColor = appTint
-        return UISwipeActionsConfiguration(actions: [delete, share])
+        guard showingFiles else { return UISwipeActionsConfiguration(actions: [delete, share]) }
+        let rename = UIContextualAction(style: .normal, title: "تسمية") { [weak self] _, _, done in
+            guard let self = self else { done(false); return }
+            let file = self.files[indexPath.row]
+            let alert = UIAlertController(title: "تغيير الاسم", message: nil, preferredStyle: .alert)
+            alert.addTextField { $0.text = file.deletingPathExtension().lastPathComponent; $0.textAlignment = .right }
+            alert.addAction(UIAlertAction(title: "إلغاء", style: .cancel))
+            alert.addAction(UIAlertAction(title: "حفظ", style: .default) { _ in
+                let name = (alert.textFields?.first?.text ?? "").trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "/", with: "-")
+                guard !name.isEmpty else { return }
+                let ext = file.pathExtension
+                let dest = Store.uniqueDownloadURL(ext.isEmpty ? name : name + "." + ext)
+                try? FileManager.default.moveItem(at: file, to: dest)
+                self.reload()
+            })
+            self.present(alert, animated: true)
+            done(true)
+        }
+        rename.backgroundColor = appSoft
+        return UISwipeActionsConfiguration(actions: [delete, share, rename])
     }
 
     func numberOfPreviewItems(in controller: QLPreviewController) -> Int { previewURL == nil ? 0 : 1 }

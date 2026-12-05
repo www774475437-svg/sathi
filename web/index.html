@@ -4,83 +4,112 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>سطحي</title>
-<meta name="theme-color" content="#0d0f14">
+<meta name="theme-color" content="#15130F">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="سطحي">
 <style>
-  :root{--card:rgba(255,255,255,.07);--line:rgba(255,255,255,.12);--text:#f4f6fa;--mut:#aab3c5;--tint:#5aa9ff;--danger:#ff5d55;--panel:#171a23}
+  @font-face{font-family:Tajawal;src:url(fonts/Tajawal-Medium.ttf);font-weight:500;font-display:swap}
+  @font-face{font-family:Tajawal;src:url(fonts/Tajawal-Bold.ttf);font-weight:700;font-display:swap}
+  /* ألوان «منتقيات الشعر» */
+  :root{--bg:#15130F;--card:#201D18;--line:#332E27;--ink:#EDE6DA;--mut:#A39A8C;--soft:#2C2620;--accent:#D9956A;--on:#1b130c;--danger:#d9534f;--ok:#2F6B4F}
+  body[data-w="1"]{--bg:#0F1A2C;--card:#172740;--line:#243656;--soft:#1d3050;--accent:#C9A24A}
+  body[data-w="2"]{--bg:#1C0E11;--card:#2A161A;--line:#3d2227;--soft:#351c21;--accent:#D08A8A}
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  .tile,.hbtn,h1,h2{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+  .tile,.hbtn,h1,h2,.tab,.btn{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   [hidden]{display:none!important}
-  html,body{margin:0;color:var(--text);font-family:-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif}
-  html{background:#0b0d13}
-  body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 18px) 16px calc(env(safe-area-inset-bottom) + 40px);background:var(--wall) fixed;background-size:cover;transition:background .3s}
-  body[data-w="0"]{--wall:radial-gradient(120% 70% at 85% 0%,#1d3b6e 0%,transparent 60%),radial-gradient(90% 60% at 0% 100%,#0e4a4a 0%,transparent 60%),#0b0d13}
-  body[data-w="1"]{--wall:radial-gradient(110% 70% at 10% 0%,#5b2a6e 0%,transparent 60%),radial-gradient(90% 60% at 100% 100%,#7a2f3d 0%,transparent 60%),#100b14}
-  body[data-w="2"]{--wall:radial-gradient(120% 70% at 80% 0%,#14533c 0%,transparent 60%),radial-gradient(90% 60% at 0% 100%,#3d4a12 0%,transparent 60%),#0a100d}
-  body[data-w="3"]{--wall:radial-gradient(120% 70% at 20% 0%,#7a4a17 0%,transparent 60%),radial-gradient(90% 60% at 100% 100%,#5c2323 0%,transparent 60%),#120d0a}
-  body[data-w="4"]{--wall:#0b0d13}
+  html,body{margin:0;background:var(--bg);color:var(--ink);font-family:Tajawal,-apple-system,"Segoe UI",Tahoma,"Noto Sans Arabic",sans-serif;font-weight:500}
+  body{min-height:100vh;padding:calc(env(safe-area-inset-top) + 14px) 16px calc(env(safe-area-inset-bottom) + 110px);transition:background .25s}
   .wrap{max-width:720px;margin:0 auto}
-  header{display:flex;align-items:center;gap:10px;margin-bottom:16px}
-  h1{font-size:32px;font-weight:800;margin:0;flex:1;letter-spacing:-.5px}
-  .hbtn{background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:999px;padding:9px 16px;font:inherit;font-size:14px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
-  .hbtn.round{width:40px;height:40px;padding:0;display:grid;place-items:center}
-  .hbtn.on{background:var(--tint);border-color:var(--tint);color:#06121f;font-weight:700}
-  .swatch{width:18px;height:18px;border-radius:50%;background:conic-gradient(#3b7bd6,#2aa198,#b0508f,#d08a3a,#3b7bd6);border:1.5px solid rgba(255,255,255,.7)}
-  .search{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:0 14px;margin-bottom:22px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-  .search svg{flex:none;opacity:.7}
-  .search input{flex:1;background:none;border:0;color:var(--text);font:inherit;font-size:16px;padding:13px 0;min-width:0}
-  .search input:focus{outline:none}
-  .search:focus-within{border-color:var(--tint)}
-  section{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:14px 10px 16px;margin-bottom:16px;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-  section h2{font-size:13px;font-weight:600;color:var(--mut);margin:0 8px 12px}
-  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:16px 4px}
+  header{display:flex;align-items:center;gap:10px;margin:4px 4px 18px}
+  h1{font-size:30px;font-weight:700;margin:0;flex:1}
+  .hbtn{background:var(--soft);border:0;color:var(--ink);border-radius:999px;padding:9px 16px;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+  .hbtn.round{width:42px;height:42px;padding:0;display:grid;place-items:center;color:var(--accent)}
+  .hbtn.on{background:var(--accent);color:var(--on)}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:16px;margin-bottom:14px}
+  .card h2,.sec{font-size:19px;font-weight:700;margin:0 4px 12px;color:var(--ink)}
+  .sec{margin:24px 8px 12px}
+  .hint{font-size:13px;color:var(--mut);margin:10px 4px 0;line-height:1.8}
+  .field{display:flex;align-items:center;gap:8px;background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:5px 5px 5px 14px}
+  .field:focus-within{border-color:var(--accent)}
+  .field svg{flex:none;color:var(--mut);margin-inline-start:10px}
+  .field input{flex:1;min-width:0;background:none;border:0;color:var(--ink);font:inherit;font-size:16px;padding:10px 4px}
+  .field input::placeholder{color:var(--mut)}
+  .field input:focus{outline:none}
+  .btn{flex:none;border:0;border-radius:14px;padding:10px 16px;font:inherit;font-size:15px;font-weight:700;background:var(--accent);color:var(--on);cursor:pointer}
+  .btn.red{background:var(--danger);color:#fff}
+  .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px 4px}
   @media(min-width:620px){.grid{grid-template-columns:repeat(6,1fr)}}
-  .tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--text);background:none;border:0;padding:0;font:inherit;cursor:pointer;min-width:0}
-  .ico{width:60px;height:60px;border-radius:17px;display:grid;place-items:center;overflow:hidden;font-size:25px;font-weight:800;color:#fff;box-shadow:0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .12s}
+  .tile{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px;text-decoration:none;color:var(--ink);background:none;border:0;padding:0;font:inherit;cursor:pointer;min-width:0}
+  .ico{width:58px;height:58px;border-radius:50%;display:grid;place-items:center;overflow:hidden;font-size:24px;font-weight:700;color:#fff;transition:transform .12s}
   .tile:active .ico{transform:scale(.92)}
-  .ico img{width:100%;height:100%;object-fit:contain;background:#fff;padding:10px}
-  .ico.add{background:rgba(255,255,255,.06);color:var(--tint);border:1.5px dashed rgba(255,255,255,.3);box-shadow:none;font-weight:300;font-size:32px}
-  .nm{font-size:12px;font-weight:500;text-align:center;line-height:1.35;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere;text-shadow:0 1px 3px rgba(0,0,0,.5)}
-  .del{position:absolute;top:-7px;inset-inline-start:calc(50% - 40px);width:24px;height:24px;border-radius:50%;background:var(--danger);color:#fff;border:2px solid #0b0d13;font-size:15px;line-height:1;cursor:pointer;display:none;padding:0}
+  .ico img{width:100%;height:100%;object-fit:contain;background:#fff;padding:11px}
+  .ico.add{background:var(--soft)!important;color:var(--accent);font-weight:500;font-size:30px}
+  .nm{font-size:13px;text-align:center;line-height:1.4;max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow-wrap:anywhere}
+  .del{position:absolute;top:-6px;inset-inline-start:calc(50% - 38px);width:24px;height:24px;border-radius:50%;background:var(--danger);color:#fff;border:2px solid var(--card);font-size:15px;line-height:1;cursor:pointer;display:none;padding:0}
   .editing .del{display:block}
   .editing .tile .ico{animation:wig .25s infinite alternate}
-  @keyframes wig{from{transform:rotate(-1.5deg)}to{transform:rotate(1.5deg)}}
+  @keyframes wig{from{transform:rotate(-2deg)}to{transform:rotate(2deg)}}
   @media(prefers-reduced-motion:reduce){.editing .tile .ico{animation:none}}
-  dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:20px;padding:20px;width:min(92vw,380px)}
+  dialog{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:26px;padding:22px;width:min(92vw,380px);font:inherit}
   dialog::backdrop{background:rgba(0,0,0,.6)}
-  dialog h2{margin:0 0 14px;font-size:18px}
-  label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
-  dialog input,dialog select{width:100%;background:#0d0f14;border:1px solid var(--line);color:var(--text);border-radius:12px;padding:11px 12px;font:inherit;font-size:16px}
-  dialog input:focus,dialog select:focus{outline:2px solid var(--tint);outline-offset:1px}
-  .row{display:flex;gap:10px;margin-top:18px}
-  .row button{flex:1;border-radius:12px;padding:11px;font:inherit;font-size:15px;border:1px solid var(--line);background:#0d0f14;color:var(--text);cursor:pointer}
-  .row .ok{background:var(--tint);border-color:var(--tint);color:#06121f;font-weight:700}
-  footer{margin-top:30px;text-align:center;color:var(--mut);font-size:13px;line-height:2}
-  footer a{color:var(--tint);text-decoration:none}
+  dialog h2{margin:0 0 14px;font-size:20px}
+  label{display:block;font-size:14px;color:var(--mut);margin:12px 2px 6px}
+  dialog input,dialog select{width:100%;background:var(--bg);border:1px solid var(--line);color:var(--ink);border-radius:16px;padding:12px 14px;font:inherit;font-size:16px}
+  dialog input:focus,dialog select:focus{outline:none;border-color:var(--accent)}
+  .row{display:flex;gap:10px;margin-top:20px}
+  .row button{flex:1;border-radius:16px;padding:12px;font:inherit;font-size:16px;font-weight:700;border:0;background:var(--soft);color:var(--ink);cursor:pointer}
+  .row .ok{background:var(--accent);color:var(--on)}
+  footer{margin-top:26px;text-align:center;color:var(--mut);font-size:13px;line-height:2}
+  footer a{color:var(--accent);text-decoration:none}
+  nav.tabs{position:fixed;inset-inline:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;justify-content:space-around;padding:8px 8px calc(env(safe-area-inset-bottom) + 8px);z-index:5}
+  .tab{flex:1;max-width:140px;background:none;border:0;color:var(--mut);font:inherit;font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:4px;padding:4px;cursor:pointer}
+  .tab .pill{width:58px;height:30px;border-radius:999px;display:grid;place-items:center}
+  .tab.cur{color:var(--ink)}
+  .tab.cur .pill{background:var(--soft);color:var(--accent)}
 </style>
 </head>
 <body data-w="0">
 <div class="wrap">
   <header>
     <h1>سطحي</h1>
-    <button class="hbtn round" id="savedBtn" aria-label="المحفوظات" hidden><svg width="17" height="17" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg></button>
-    <button class="hbtn round" id="wallBtn" aria-label="تغيير الخلفية"><span class="swatch"></span></button>
+    <button class="hbtn round" id="wallBtn" aria-label="تغيير الألوان"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3a9 9 0 1 0 0 18c1.1 0 2-.9 2-2 0-.5-.2-1-.5-1.3-.3-.4-.5-.8-.5-1.3 0-1.1.9-2 2-2h2.3A4.7 4.7 0 0 0 22 9.7C22 6 17.500 3 12 3zM6.500 12a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3-4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm5 0a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3zm3 4a1.500 1.500 0 1 1 0-3 1.500 1.500 0 0 1 0 3z"/></svg></button>
     <button class="hbtn" id="editBtn">تعديل</button>
   </header>
-  <form class="search" id="search">
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-    <input id="q" placeholder="ابحث أو اكتب عنوان موقع" enterkeyhint="search" autocomplete="off" autocapitalize="off">
-  </form>
+
+  <div class="card">
+    <h2>فتح رابط أو بحث</h2>
+    <form class="field" id="search">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.500-3.500"/></svg>
+      <input id="q" placeholder="الصق رابطاً أو اكتب كلمة" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off">
+      <button class="btn" type="submit">فتح</button>
+    </form>
+  </div>
+
+  <div class="card" id="dlCard" hidden>
+    <h2>تنزيل من رابط</h2>
+    <form class="field" id="dlForm">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>
+      <input id="dl" dir="ltr" placeholder="https://" inputmode="url" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off">
+      <button class="btn red" type="submit">تحميل</button>
+    </form>
+    <p class="hint">الصق رابط صفحة الدرس أو الملف، فيعرض لك التطبيق ما تتيحه من ملفات صوتية وفيديو لتختار منها.</p>
+  </div>
+
   <div id="sections"></div>
   <footer>
     تطوير: أبو عبد الرحمن الأثري<br>
     <a href="https://t.me/alhsaar4" target="_blank" rel="noopener">تواصل مع المطوّر</a>
   </footer>
 </div>
+
+<nav class="tabs" id="tabs" hidden>
+  <button class="tab cur" type="button"><span class="pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4h7v7H4zm9 0h7v7h-7zM4 13h7v7H4zm9 0h7v7h-7z"/></svg></span>الرئيسية</button>
+  <button class="tab" type="button" id="tabDl"><span class="pill"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg></span>التنزيلات</button>
+  <button class="tab" type="button" id="tabSaved"><span class="pill"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/></svg></span>المحفوظات</button>
+</nav>
 
 <dialog id="dlg">
   <form method="dialog" id="form">
@@ -164,7 +193,7 @@ function render(){
   for(const [id, title] of CATS){
     const mine = sites.filter(s => (s.cat || 'mine') === id);
     if(!mine.length && id !== 'mine') continue;
-    const sec = document.createElement('section');
+    const sec = document.createElement('div'); sec.className = 'card';
     const h = document.createElement('h2'); h.textContent = title;
     const grid = document.createElement('div'); grid.className = 'grid';
     mine.forEach(s => grid.appendChild(tile(s, sites)));
@@ -206,9 +235,10 @@ editBtn.addEventListener('click', () => {
 
 let wall = 0;
 try{ wall = parseInt(localStorage.getItem(WKEY) || '0', 10) || 0; }catch(e){}
+if(wall > 2) wall = 0;
 document.body.dataset.w = wall;
 document.getElementById('wallBtn').addEventListener('click', () => {
-  wall = (wall + 1) % 5;
+  wall = (wall + 1) % 3;
   document.body.dataset.w = wall;
   try{ localStorage.setItem(WKEY, wall); }catch(e){}
 });
@@ -221,10 +251,20 @@ document.getElementById('search').addEventListener('submit', e => {
   const url = isUrl ? (/^[a-z]+:\/\//i.test(q) ? q : 'https://' + q) : 'https://www.google.com/search?q=' + encodeURIComponent(q);
   openSite({name: q, url});
   document.getElementById('q').blur();
+  document.getElementById('q').value = '';
 });
-if(window.SathiApp && SathiApp.saved){
-  const sb = document.getElementById('savedBtn'); sb.hidden = false;
-  sb.addEventListener('click', () => SathiApp.saved());
+if(window.SathiApp && SathiApp.fetch){
+  document.getElementById('dlCard').hidden = false;
+  document.getElementById('tabs').hidden = false;
+  document.getElementById('tabDl').addEventListener('click', () => SathiApp.downloads());
+  document.getElementById('tabSaved').addEventListener('click', () => SathiApp.saved());
+  document.getElementById('dlForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const u = document.getElementById('dl').value.trim();
+    if(!u) return;
+    document.getElementById('dl').blur();
+    SathiApp.fetch(u);
+  });
 }
 render();
 </script>

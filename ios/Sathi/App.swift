@@ -1,10 +1,21 @@
 // سطحي — سطح مكتب للمواقع داخل تطبيق واحد. تطوير: أبو عبد الرحمن الأثري
 import UIKit
 import AVFoundation
+import CoreText
 
-let appBg = UIColor(red: 0.051, green: 0.059, blue: 0.078, alpha: 1)
-let appCard = UIColor(red: 0.105, green: 0.118, blue: 0.153, alpha: 1)
-let appTint = UIColor(red: 0.30, green: 0.64, blue: 1.0, alpha: 1)
+// ألوان «منتقيات الشعر»: ورق دافئ داكن وحبر طيني
+let appBg = UIColor(red: 0x15/255, green: 0x13/255, blue: 0x0F/255, alpha: 1)
+let appCard = UIColor(red: 0x20/255, green: 0x1D/255, blue: 0x18/255, alpha: 1)
+let appLine = UIColor(red: 0x33/255, green: 0x2E/255, blue: 0x27/255, alpha: 1)
+let appInk = UIColor(red: 0xED/255, green: 0xE6/255, blue: 0xDA/255, alpha: 1)
+let appMuted = UIColor(red: 0xA3/255, green: 0x9A/255, blue: 0x8C/255, alpha: 1)
+let appSoft = UIColor(red: 0x2C/255, green: 0x26/255, blue: 0x20/255, alpha: 1)
+let appTint = UIColor(red: 0xD9/255, green: 0x95/255, blue: 0x6A/255, alpha: 1)
+
+/// خط «تجوّل» المضمَّن مع التطبيق، وإن تعذّر فخط النظام.
+func appFont(_ size: CGFloat, bold: Bool = false) -> UIFont {
+    UIFont(name: bold ? "Tajawal-Bold" : "Tajawal-Medium", size: size) ?? .systemFont(ofSize: size, weight: bold ? .bold : .medium)
+}
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -16,6 +27,20 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
         try? AVAudioSession.sharedInstance().setActive(true)
         UIView.appearance().semanticContentAttribute = .forceRightToLeft
+        for name in ["Tajawal-Medium", "Tajawal-Bold"] {
+            if let u = Bundle.main.url(forResource: name, withExtension: "ttf", subdirectory: "web/fonts") {
+                CTFontManagerRegisterFontsForURL(u as CFURL, .process, nil)
+            }
+        }
+        let nav = UINavigationBarAppearance()
+        nav.configureWithOpaqueBackground()
+        nav.backgroundColor = appBg
+        nav.shadowColor = appLine
+        nav.titleTextAttributes = [.foregroundColor: appInk, .font: appFont(18, bold: true)]
+        UINavigationBar.appearance().standardAppearance = nav
+        UINavigationBar.appearance().scrollEdgeAppearance = nav
+        UIBarButtonItem.appearance().setTitleTextAttributes([.font: appFont(16, bold: true)], for: .normal)
+        UISegmentedControl.appearance().setTitleTextAttributes([.font: appFont(14, bold: true), .foregroundColor: appInk], for: .normal)
         let w = UIWindow(frame: UIScreen.main.bounds)
         w.backgroundColor = appBg
         w.tintColor = appTint
@@ -49,9 +74,9 @@ final class RootVC: UIViewController {
         view.addSubview(home.view)
         home.didMove(toParent: self)
 
-        toastLabel.backgroundColor = UIColor(white: 0.15, alpha: 0.96)
+        toastLabel.backgroundColor = UIColor(red: 0x2F/255, green: 0x6B/255, blue: 0x4F/255, alpha: 1)
         toastLabel.textColor = .white
-        toastLabel.font = .systemFont(ofSize: 15, weight: .medium)
+        toastLabel.font = appFont(15)
         toastLabel.textAlignment = .center
         toastLabel.numberOfLines = 0
         toastLabel.layer.cornerRadius = 14

@@ -28,6 +28,38 @@ private let keepAliveJS = """
 }catch(e){}})();
 """
 
+/// يُبقي الفيديو يشتغل في مكانه داخل الصفحة، ولا يكبر إلى الشاشة الكاملة إلا إذا ضغط المستخدم زر التكبير.
+private let inlineVideoJS = """
+(function(){try{
+  var lastFs=0;
+  function mark(e){
+    var t=e.target, n=0;
+    while(t&&t!==document&&n<6){
+      var s=((t.className&&t.className.baseVal!==undefined?t.className.baseVal:t.className)||'')+' '+((t.getAttribute&&(t.getAttribute('aria-label')||''))||'');
+      if(/fullscreen|full-screen|ملء الشاشة/i.test(s)){ lastFs=Date.now(); return }
+      t=t.parentNode; n++;
+    }
+  }
+  document.addEventListener('touchend',mark,true);
+  document.addEventListener('click',mark,true);
+  function fix(v){ try{ if(!v.hasAttribute('playsinline')){ v.setAttribute('playsinline',''); v.setAttribute('webkit-playsinline','') } }catch(e){} }
+  var proto=HTMLVideoElement.prototype;
+  var enter=proto.webkitEnterFullscreen;
+  if(enter){
+    proto.webkitEnterFullscreen=function(){ if(Date.now()-lastFs<1500) return enter.apply(this,arguments) };
+    proto.webkitEnterFullScreen=proto.webkitEnterFullscreen;
+  }
+  var play=HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play=function(){ if(this.tagName==='VIDEO') fix(this); return play.apply(this,arguments) };
+  var create=document.createElement;
+  document.createElement=function(name){ var el=create.apply(this,arguments); if(String(name).toLowerCase()==='video') fix(el); return el };
+  new MutationObserver(function(list){
+    for(var i=0;i<list.length;i++){ var a=list[i].addedNodes; for(var j=0;j<a.length;j++){ var n=a[j]; if(n.nodeType!==1) continue;
+      if(n.tagName==='VIDEO') fix(n); else if(n.querySelectorAll){ var vs=n.querySelectorAll('video'); for(var k=0;k<vs.length;k++) fix(vs[k]) } } }
+  }).observe(document.documentElement,{childList:true,subtree:true});
+}catch(e){}})();
+"""
+
 final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
     private(set) var site: Site
     private let startURL: URL?
@@ -38,6 +70,8 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
     private var forwardItem: UIBarButtonItem!
     private var moreItem: UIBarButtonItem!
     private var observers: [NSKeyValueObservation] = []
+    private let topBar = UIView()
+    private let titleLabel = UILabel()
 
     init(site: Site, startURL: URL?) {
         self.site = site
@@ -60,6 +94,8 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         cfg.allowsAirPlayForMediaPlayback = true
         cfg.applicationNameForUserAgent = mobileAppName
         cfg.userContentController.addUserScript(WKUserScript(source: keepAliveJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        cfg.userContentController.addUserScript(WKUserScript(source: inlineVideoJS, injectionTime: .atDocumentStart, forMainFrameOnly: false))
+        if #available(iOS 15.4, *) { cfg.preferences.isElementFullscreenEnabled = true }
 
         web = WKWebView(frame: .zero, configuration: cfg)
         web.navigationDelegate = self
@@ -87,20 +123,72 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         bar.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(bar)
 
-        let homeItem = UIBarButtonItem(image: UIImage(systemName: "square.grid.2x2.fill"), style: .plain, target: self, action: #selector(goHome))
+        // الشريط العلوي: خروج، اسم الصفحة، زر التنزيل
+        topBar.backgroundColor = appBg
+        topBar.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(topBar)
+        let line = UIView(); line.backgroundColor = appLine; line.translatesAutoresizingMaskIntoConstraints = false
+        topBar.addSubview(line)
+
+        var exitCfg = UIButton.Configuration.filled()
+        exitCfg.image = UIImage(systemName: "xmark", withConfiguration: UIImage.SymbolConfiguration(pointSize: 12, weight: .bold))
+        exitCfg.imagePadding = 6
+        exitCfg.baseBackgroundColor = appSoft
+        exitCfg.baseForegroundColor = appInk
+        exitCfg.cornerStyle = .capsule
+        exitCfg.contentInsets = NSDirectionalEdgeInsets(top: 7, leading: 13, bottom: 7, trailing: 13)
+        exitCfg.attributedTitle = AttributedString("خروج", attributes: AttributeContainer([.font: appFont(15, bold: true)]))
+        let exitBtn = UIButton(configuration: exitCfg)
+        exitBtn.addTarget(self, action: #selector(goHome), for: .touchUpInside)
+
+        titleLabel.font = appFont(16, bold: true)
+        titleLabel.textColor = appInk
+        titleLabel.textAlignment = .center
+        titleLabel.text = site.name
+        titleLabel.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
+
+        var dlCfg = UIButton.Configuration.filled()
+        dlCfg.image = UIImage(systemName: "arrow.down", withConfiguration: UIImage.SymbolConfiguration(pointSize: 14, weight: .bold))
+        dlCfg.baseBackgroundColor = .systemRed
+        dlCfg.baseForegroundColor = .white
+        dlCfg.cornerStyle = .capsule
+        dlCfg.contentInsets = NSDirectionalEdgeInsets(top: 8, leading: 9, bottom: 8, trailing: 9)
+        let dlBtn = UIButton(configuration: dlCfg)
+        dlBtn.accessibilityLabel = "تنزيل ملفات هذه الصفحة"
+        dlBtn.addTarget(self, action: #selector(scanPage), for: .touchUpInside)
+
+        let top = UIStackView(arrangedSubviews: [exitBtn, titleLabel, dlBtn])
+        top.axis = .horizontal; top.alignment = .center; top.spacing = 10
+        top.translatesAutoresizingMaskIntoConstraints = false
+        topBar.addSubview(top)
+
         backItem = UIBarButtonItem(image: UIImage(systemName: "chevron.backward"), style: .plain, target: self, action: #selector(goBack))
         forwardItem = UIBarButtonItem(image: UIImage(systemName: "chevron.forward"), style: .plain, target: self, action: #selector(goForward))
         let reloadItem = UIBarButtonItem(image: UIImage(systemName: "arrow.clockwise"), style: .plain, target: self, action: #selector(reloadPage))
+        let markItem = UIBarButtonItem(image: UIImage(systemName: "bookmark"), style: .plain, target: self, action: #selector(saveBookmarkTap))
         moreItem = UIBarButtonItem(image: UIImage(systemName: "ellipsis.circle"), menu: buildMenu())
         func flex() -> UIBarButtonItem { UIBarButtonItem(barButtonSystemItem: .flexibleSpace, target: nil, action: nil) }
-        bar.items = [homeItem, flex(), backItem, flex(), forwardItem, flex(), reloadItem, flex(), moreItem]
+        bar.items = [backItem, flex(), forwardItem, flex(), reloadItem, flex(), markItem, flex(), moreItem]
+        bar.tintColor = appInk
 
         NSLayoutConstraint.activate([
-            web.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            topBar.topAnchor.constraint(equalTo: view.topAnchor),
+            topBar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            topBar.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            topBar.bottomAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor, constant: 46),
+            top.leadingAnchor.constraint(equalTo: topBar.leadingAnchor, constant: 12),
+            top.trailingAnchor.constraint(equalTo: topBar.trailingAnchor, constant: -12),
+            top.bottomAnchor.constraint(equalTo: topBar.bottomAnchor, constant: -6),
+            top.heightAnchor.constraint(equalToConstant: 34),
+            line.leadingAnchor.constraint(equalTo: topBar.leadingAnchor),
+            line.trailingAnchor.constraint(equalTo: topBar.trailingAnchor),
+            line.bottomAnchor.constraint(equalTo: topBar.bottomAnchor),
+            line.heightAnchor.constraint(equalToConstant: 1),
+            web.topAnchor.constraint(equalTo: topBar.bottomAnchor),
             web.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             web.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             web.bottomAnchor.constraint(equalTo: bar.topAnchor),
-            progress.topAnchor.constraint(equalTo: view.safeAreaLayoutGuide.topAnchor),
+            progress.topAnchor.constraint(equalTo: topBar.bottomAnchor),
             progress.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             progress.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             bar.leadingAnchor.constraint(equalTo: view.leadingAnchor),
@@ -115,6 +203,10 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
                 self.progress.setProgress(Float(w.estimatedProgress), animated: true)
             },
             web.observe(\.canGoBack, options: [.initial, .new]) { [weak self] w, _ in self?.backItem.isEnabled = w.canGoBack },
+            web.observe(\.title, options: [.new]) { [weak self] w, _ in
+                guard let self = self else { return }
+                self.titleLabel.text = (w.title?.isEmpty == false) ? w.title : self.site.name
+            },
             web.observe(\.canGoForward, options: [.initial, .new]) { [weak self] w, _ in self?.forwardItem.isEnabled = w.canGoForward },
         ]
 
@@ -146,13 +238,24 @@ final class SiteVC: UIViewController, WKNavigationDelegate, WKUIDelegate, WKDown
         if web.url == nil, let u = URL(string: site.url) { web.load(URLRequest(url: u)) } else { web.reload() }
     }
 
+    @objc private func saveBookmarkTap() { saveBookmark() }
+
+    /// الزر الأحمر: يعرض ما تتيحه هذه الصفحة من ملفات للتنزيل.
+    @objc private func scanPage() {
+        web.evaluateJavaScript(mediaScanJS) { [weak self] result, _ in
+            guard let self = self else { return }
+            let nav = UINavigationController(rootViewController: MediaVC(found: result as? String, page: self.web.url))
+            nav.overrideUserInterfaceStyle = .dark
+            self.present(nav, animated: true)
+        }
+    }
+
     private func buildMenu() -> UIMenu {
         UIMenu(children: [
             UIDeferredMenuElement.uncached { [weak self] done in
                 guard let self = self else { done([]); return }
                 done([
-                    UIAction(title: "حفظ الصفحة في المحفوظات", image: UIImage(systemName: "bookmark")) { _ in self.saveBookmark() },
-                    UIAction(title: "تنزيل هذا الملف داخل التطبيق", image: UIImage(systemName: "arrow.down.circle")) { _ in self.downloadCurrent() },
+                    UIAction(title: "تنزيل الملف المفتوح الآن", image: UIImage(systemName: "arrow.down.circle")) { _ in self.downloadCurrent() },
                     UIAction(title: "مشاركة الرابط", image: UIImage(systemName: "square.and.arrow.up")) { _ in self.shareLink() },
                     UIAction(title: self.site.desktop ? "عرض بوضع الجوال" : "عرض بوضع الكمبيوتر", image: UIImage(systemName: self.site.desktop ? "iphone" : "desktopcomputer")) { _ in self.toggleDesktop() },
                     UIAction(title: "الرجوع إلى أول الموقع", image: UIImage(systemName: "house")) { _ in

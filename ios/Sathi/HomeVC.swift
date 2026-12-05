@@ -10,7 +10,10 @@ final class HomeVC: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
     window.SathiApp = {
       open: function(n, u, d){ webkit.messageHandlers.sathi.postMessage({a:'open', name:String(n||''), url:String(u||''), desktop:!!d}); },
       close: function(u){ webkit.messageHandlers.sathi.postMessage({a:'close', url:String(u||'')}); },
-      saved: function(){ webkit.messageHandlers.sathi.postMessage({a:'saved'}); }
+      saved: function(){ webkit.messageHandlers.sathi.postMessage({a:'saved'}); },
+      downloads: function(){ webkit.messageHandlers.sathi.postMessage({a:'downloads'}); },
+      fetch: function(u){ webkit.messageHandlers.sathi.postMessage({a:'fetch', url:String(u||'')}); },
+      native: 'ios'
     };
     """
 
@@ -51,8 +54,15 @@ final class HomeVC: UIViewController, WKNavigationDelegate, WKScriptMessageHandl
             RootVC.shared.open(Site(id: s, name: name, url: s, desktop: (m["desktop"] as? Bool) ?? false))
         case "close":
             if let s = m["url"] as? String { RootVC.shared.close(id: s) }
-        case "saved":
-            let nav = UINavigationController(rootViewController: SavedVC())
+        case "saved", "downloads":
+            let nav = UINavigationController(rootViewController: SavedVC(showFiles: action == "downloads"))
+            nav.overrideUserInterfaceStyle = .dark
+            present(nav, animated: true)
+        case "fetch":
+            guard let s = m["url"] as? String, let url = Store.normalize(s), url.host != "www.google.com" || s.contains("google.") else {
+                RootVC.shared.toast("الصق رابطاً صحيحاً"); return
+            }
+            let nav = UINavigationController(rootViewController: MediaVC(link: url))
             nav.overrideUserInterfaceStyle = .dark
             present(nav, animated: true)
         default:
