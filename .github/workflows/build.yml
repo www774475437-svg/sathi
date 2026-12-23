@@ -46,6 +46,13 @@ jobs:
         run: |
           mkdir -p android/app/src/main/assets
           cp -r web/. android/app/src/main/assets/
+      - name: مفتاح التوقيع (محفوظ مشفّراً في المستودع)
+        env:
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -f android/app/release.keystore.enc ]; then
+            openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in android/app/release.keystore.enc -out android/app/release.keystore -pass env:KEY_PASSWORD
+          fi
       - name: بناء APK
         run: gradle -p android assembleRelease --no-daemon --stacktrace
       - name: تجهيز الملف

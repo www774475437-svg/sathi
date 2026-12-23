@@ -1,0 +1,40 @@
+name: قفل مفتاح التوقيع
+# مفتاح توقيع التطبيق كان ملفاً مكشوفاً في المستودع. هذا العمل يشفّره بكلمة السر المحفوظة في أسرار المستودع
+# (KEY_PASSWORD، يكتبها صاحب المستودع بيده)، يتأكد أن النسخة المشفّرة تُفتح وتطابق الأصل، ثم يحذف الملف المكشوف.
+# البناء بعدها يفتح النسخة المشفّرة بالكلمة نفسها. يُشغَّل مرة واحدة.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  lock:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      KEY: android/app/release.keystore
+    steps:
+      - uses: actions/checkout@v4
+      - name: تشفير المفتاح وحذف الملف المكشوف
+        run: |
+          set -e
+          [ -n "$KEY_PASSWORD" ] || { echo "::error::لم تُضف كلمة السر KEY_PASSWORD إلى أسرار المستودع بعد"; exit 1; }
+          [ ${#KEY_PASSWORD} -ge 12 ] || { echo "::error::كلمة السر قصيرة: اثنا عشر حرفاً على الأقل"; exit 1; }
+          if [ ! -f "$KEY" ]; then
+            [ -f "$KEY.enc" ] && { echo "المفتاح مقفل من قبل"; exit 0; }
+            echo "::error::ملف المفتاح غير موجود"; exit 1
+          fi
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -in "$KEY" -out "$KEY.enc" -pass env:KEY_PASSWORD
+          # تُفتح النسخة المشفّرة وتُقارن بالأصل قبل حذفه
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in "$KEY.enc" -pass env:KEY_PASSWORD | cmp - "$KEY"
+          git rm -q --cached "$KEY"
+          rm -f "$KEY"
+          grep -qxF "$KEY" .gitignore 2>/dev/null || echo "$KEY" >> .gitignore
+          git config user.name "${{ github.repository_owner }}"
+          git config user.email "${{ github.repository_owner_id }}+${{ github.repository_owner }}@users.noreply.github.com"
+          git add "$KEY.enc" .gitignore
+          git commit -q -m "مفتاح التوقيع مشفّر، والملف المكشوف حُذف [skip ci]"
+          for i in 1 2 3 4; do git pull -q --rebase origin "${{ github.ref_name }}" && git push -q origin "HEAD:${{ github.ref_name }}" && break; sleep 5; done
+          echo "تم: $(wc -c < "$KEY.enc") بايت"
